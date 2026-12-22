@@ -9,6 +9,8 @@
 import { t } from "./i18n.js";
 
 const BASE = "https://interface.music.163.com";
+const CLIENT_LOG_ORIGIN = "https://clientlog.music.163.com";
+const CLIENT_LOG_PATH = "/api/feedback/weblog";
 const KEY = "e82ckenh8dichen8";
 const SEP = "-36cd479b6b5-";
 const UA =
@@ -24,17 +26,38 @@ export function fail(code, message, retryable = false) {
 
 // ── Cookie / 会话 ──
 
-function parseCookie(text) {
+export function parseCookie(text) {
   const jar = {};
   for (const part of String(text || "").split(";")) {
     const i = part.indexOf("=");
-    if (i > 0) jar[part.slice(0, i).trim()] = part.slice(i + 1).trim();
+    if (i > 0) {
+      const k = part.slice(0, i).trim();
+      const v = part.slice(i + 1).trim();
+      if (k) jar[k] = v;
+    }
   }
   return jar;
 }
 
+export function manualCookie(raw = host.setting("cookie")) {
+  const text = String(raw || "").trim();
+  if (!text) return null;
+  const c = text.includes("=") ? parseCookie(text) : { MUSIC_U: text };
+  return c.MUSIC_U ? c : null;
+}
+
+function manualIgnored(c) {
+  return host.storage.get("ignoreCookie") === host.crypto.md5(c.MUSIC_U);
+}
+
 export function session() {
+  const manual = manualCookie();
+  if (manual && !manualIgnored(manual)) return manual;
   return host.storage.get("cookies") || {};
+}
+
+export function sessionRevision() {
+  return host.storage.get("sessionEpoch") || 0;
 }
 
 export function hasSession() {
@@ -47,6 +70,8 @@ export function currentAccount() {
 
 // 清掉本插件的全部登录态（不影响用户在浏览器 / 官方客户端里的登录）。
 export function resetSession() {
+  const manual = manualCookie();
+  if (manual) host.storage.set("ignoreCookie", host.crypto.md5(manual.MUSIC_U));
   host.storage.set("sessionEpoch", (host.storage.get("sessionEpoch") || 0) + 1);
   for (const key of ["cookies", "account", "likedIds", "likedAt", "savedAlbumIds"]) host.storage.remove(key);
 }
@@ -178,17 +203,22 @@ export async function api(path, data = {}, options = {}) {
   return options.withCookies ? { result, cookies } : result;
 }
 
-// 用现有 Cookie 校验账号，并把解析好的账号信息缓存起来。
-export async function verify() {
+// 用指定或现有 Cookie 校验账号，并把解析好的账号信息缓存起来。
+export async function verify(explicitCookies) {
   const at = epoch();
   const { result, cookies } = await api("/api/w/nuser/account/get", {}, {
+    ...(explicitCookies ? { cookies: explicitCookies } : {}),
     persist: false,
     withCookies: true,
   });
   if (epoch() !== at) fail("signIn", "登录状态已变化，请重新扫码");
   const p = result.profile;
   if (!p?.userId || !cookies.MUSIC_U) fail("signIn", "无法确认网易云账号，请重新登录");
-  const account = { id: String(p.userId), name: p.nickname || t("网易云用户"), imageUrl: p.avatarUrl || "" };
+  const account = {
+    id: String(p.userId),
+    name: p.nickname || t("网易云用户"),
+    imageUrl: p.avatarUrl ? String(p.avatarUrl).replace(/^http:/i, "https:") : "",
+  };
   host.storage.set("cookies", cookies);
   const old = currentAccount();
   if (old?.id !== account.id) {
@@ -198,4 +228,30 @@ export async function verify() {
   }
   host.storage.set("account", account);
   return account;
+}
+
+// 向网易云 clientlog 上报播放行为（startplay / play），失败静默返回 false 不干扰播放。
+export async function report(logs) {
+  const jar = session();
+  if (!jar.MUSIC_U || !Array.isArray(logs) || !logs.length) return false;
+  const header = requestHeader(jar);
+  const body = new URLSearchParams({
+    params: eapiParams(CLIENT_LOG_PATH, { logs: JSON.stringify(logs), e_r: false, header }),
+  });
+  try {
+    const response = await fetch(CLIENT_LOG_ORIGIN + CLIENT_LOG_PATH.replace(/^\/api\//, "/eapi/"), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "User-Agent": UA,
+        Referer: "https://music.163.com/",
+        Cookie: encodeCookie({ ...jar, ...header, NMTID: jar.NMTID || "" }),
+      },
+      body,
+      signal: AbortSignal.timeout(15000),
+    });
+    return Boolean(response?.ok);
+  } catch {
+    return false;
+  }
 }

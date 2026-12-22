@@ -85,3 +85,17 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## 4. EricStoneChina/ypm-plugin-neteasecloudmusic
+
+- 仓库：https://github.com/EricStoneChina/ypm-plugin-neteasecloudmusic
+- 许可：MIT License
+- 沿用与参考部分：播客模块（`podcasts.js`）、歌单曲目排序校验、右键打开 MV、官方网页登录流程与缓存失效模式
+
+## 5. bin-bash-dev/ypm-netease-plugin、Yasin27878/ypm-netease-plugin 与 lucas-tk1/ypm-plugin-netease
+
+- 仓库：
+  - https://github.com/bin-bash-dev/ypm-netease-plugin (MIT License)
+  - https://github.com/Yasin27878/ypm-netease-plugin (MIT License)
+  - https://github.com/lucas-tk1/ypm-plugin-netease (MIT License)
+- 参考部分：九档音质阶梯与 `expiresAt` 续签、`testConnection` 连接测试、私人 FM 本地不喜欢过滤、`op: "comments"` 评论开关与 `followedArtists` 分页实现

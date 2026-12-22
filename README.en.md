@@ -2,21 +2,22 @@
 
 [简体中文](./README.md) · English
 
-A merged third-party NetEase Cloud Music source plugin for YesPlayMusic 3.0. Built on [`aliuxq/ypm-plugin-netease`](https://github.com/aliuxq/ypm-plugin-netease) (v1.3.0) with **Heartbeat mode** ported from [`lymzzyh/ypm-plugin-netease`](https://github.com/lymzzyh/ypm-plugin-netease) (v1.2.2) — combining playlist editing, comments, cloud music, 4-tier quality, Personal FM and Heartbeat mode in one plugin.
+A full-featured, official-API-only NetEase Cloud Music source plugin for YesPlayMusic 3.x (fully updated for **3.2.0**). Zero external runtime dependencies — runs inside YesPlayMusic's built-in QuickJS engine and combines the best capabilities across community official-API NetEase plugins.
 
 Unofficial project, not affiliated with NetEase, Inc. or the YesPlayMusic authors.
 
 ## Features
 
-- **Home**: Daily Mix, Personal FM, **Heartbeat mode**, charts, recommended playlists, new albums, new songs
-- **Discover**: playlists by category, charts, listening history (by day / most played this week), My cloud music
-- **Library**: liked songs (grouped by the month you added them), saved albums, playlists (with Heartbeat mode station)
-- **Detail pages**: album and artist information, top songs, full discography, similar artists and songs
-- **Playback**: Standard / High / Lossless / Hi-Res with automatic fallback; line-by-line lyrics and translations
-- **Interaction**: right-click "Start heartbeat mode from here" and "Song info" (release date, album, label), comments, playlist editing
+- **Home**: Daily Mix (opens as a full playlist), Personal FM, **Heartbeat mode**, charts, recommended playlists, new albums, new songs
+- **Discover**: playlists by category, listening history (by day / most played this week), charts, new albums, My cloud music, **Podcasts** (hot radios, categories, episode playback & paging)
+- **Library**: liked songs (grouped by month), saved albums, **followed artists (`followedArtists`)**, playlists (create/rename/delete, add/remove tracks, **drag-to-reorder `movePlaylistTrack`**, Heartbeat mode, scoped cache invalidation)
+- **Detail pages**: album & artist details, top songs, discography, similar artists & songs, scene-aware cover image tiers
+- **Playback & Lyrics**: **9-tier quality ladder** (Standard → Master with automatic fallback, preview rejection, and `expiresAt` link renewal); **YRC word-level lyrics** + translation/romaji + **cloud embedded lyrics fallback** + hide-translation toggle
+- **Auth & Reporting**: QR sign-in + **official web sign-in (`host.webSignIn`)** + manual `MUSIC_U` Cookie + **Test Connection**; 3.2.0 `nowPlaying` + `playEnded` listening duration reporting (toggleable)
+- **Interaction**: right-click "Start heartbeat mode from here", "Song info", **"Copy song link"**, **"Open MV"**, "Open on website"; comments with visibility toggle; local FM dislike filtering
 - **Languages**: Simplified Chinese, Traditional Chinese, English
 
-The tabs at the top of the Discover page can be reordered, renamed and toggled in the plugin settings.
+The tabs at the top of the Discover page can be reordered, renamed and toggled in plugin settings (`pl`, `listens`, `charts`, `new`, `cloud`, `podcasts`).
 
 ## Installation
 

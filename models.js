@@ -13,10 +13,23 @@ const PLACEHOLDER_PICS = ["18686200114669622", "5639395138885805"];
 
 function image(url, size = 512) {
   if (!url) return undefined;
-  const s = String(url);
-  if (PLACEHOLDER_PICS.some((x) => s.includes(x))) return undefined;
-  const https = s.replace(/^http:/, "https:");
+  const s = String(url).trim();
+  if (!s || PLACEHOLDER_PICS.some((x) => s.includes(x))) return undefined;
+  const https = s.replace(/^http:/i, "https:");
   return `${https}${https.includes("?") ? "&" : "?"}param=${size}y${size}`;
+}
+
+export function imageVariants(url) {
+  const small = image(url, 256);
+  if (!small) return undefined;
+  return { small, medium: image(url, 512), large: image(url, 1024) };
+}
+
+function firstImageUrl(...candidates) {
+  for (const url of candidates) {
+    if (image(url, 256)) return url;
+  }
+  return undefined;
 }
 
 // 网易云的日期是北京时间零点的毫秒时间戳，按 UTC+8 取年月日（直接取 UTC 会早一天）。
@@ -26,13 +39,13 @@ function dateOf(ms) {
   return Number.isNaN(d.getTime()) ? undefined : d.toISOString().slice(0, 10);
 }
 
-const timeOf = (ms) => (typeof ms === "number" && ms > 0 ? new Date(ms).toISOString() : undefined);
-
 export function artist(x = {}) {
+  const rawImg = firstImageUrl(x.img1v1Url, x.picUrl, x.avatar, x.cover);
   return {
     id: sid(x.id),
     name: x.name || t("未知歌手"),
-    imageUrl: image(x.img1v1Url || x.picUrl || x.avatar || x.cover),
+    imageUrl: image(rawImg, 512),
+    images: imageVariants(rawImg),
     following: typeof x.followed === "boolean" ? x.followed : undefined,
   };
 }
@@ -49,10 +62,12 @@ function albumKind(x) {
 
 export function album(x = {}) {
   const artists = x.artists?.length ? x.artists : x.artist ? [x.artist] : [];
+  const rawImg = firstImageUrl(x.picUrl, x.blurPicUrl);
   return {
     id: sid(x.id),
     name: x.name || t("未知专辑"),
-    imageUrl: image(x.picUrl || x.blurPicUrl),
+    imageUrl: image(rawImg, 512),
+    images: imageVariants(rawImg),
     artists: artists.map(artist),
     released: dateOf(x.publishTime),
     kind: albumKind(x),
@@ -81,10 +96,12 @@ export function track(x = {}, privilege = {}) {
 export function playlist(x = {}, userId = "") {
   const ownerId = sid(x.creator?.userId ?? x.userId);
   const mine = Boolean(userId) && ownerId === userId;
+  const rawImg = firstImageUrl(x.coverImgUrl, x.picUrl, x.coverUrl);
   return {
     id: sid(x.id),
     name: x.name || t("未命名歌单"),
-    imageUrl: image(x.coverImgUrl || x.picUrl || x.coverUrl),
+    imageUrl: image(rawImg, 512),
+    images: imageVariants(rawImg),
     description: x.description || x.copywriter || undefined,
     owner: x.creator?.nickname || undefined,
     trackCount: x.trackCount ?? x.tracks?.length ?? undefined,
@@ -99,6 +116,7 @@ export function playlist(x = {}, userId = "") {
 export function cloudTrack(x = {}) {
   const song = x.simpleSong && typeof x.simpleSong === "object" ? x.simpleSong : {};
   const songId = [x.songId, song.id].map(sid).find((v) => /^\d+$/.test(v) && !/^0+$/.test(v)) || "";
+  const cover = firstImageUrl(x.cover, song.al?.picUrl, song.album?.picUrl);
   const mapped = track({
     ...song,
     id: songId,
@@ -107,7 +125,7 @@ export function cloudTrack(x = {}) {
     al: {
       ...(song.al || song.album || {}),
       name: x.album || song.al?.name || song.album?.name || t("未知专辑"),
-      picUrl: x.cover || song.al?.picUrl || song.album?.picUrl,
+      picUrl: cover,
     },
   });
   return { ...mapped, unavailable: !songId };
